@@ -12,6 +12,7 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import OTPScreen from '../screens/auth/OTPScreen';
 import CompleteProfileScreen from '../screens/auth/CompleteProfileScreen';
 import CreateRequestScreen from '../screens/requests/CreateRequestScreen';
+import DeleteDataScreen from '../screens/settings/DeleteDataScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -93,6 +94,7 @@ function AuthNavigator() {
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="OTP" component={OTPScreen} />
       <Stack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
+      <Stack.Screen name="DeleteData" component={DeleteDataScreen} />
     </Stack.Navigator>
   );
 }

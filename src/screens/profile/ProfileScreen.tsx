@@ -84,8 +84,13 @@ export default function ProfileScreen({ navigation }: any) {
           { icon: '📍', label: 'Location Settings' },
           { icon: '🛡️', label: 'Privacy' },
           { icon: '❓', label: 'Help & Support' },
+          { icon: '🗑️', label: 'Delete My Data', onPress: () => navigation.navigate('DeleteData') },
         ].map((item, index) => (
-          <TouchableOpacity key={index} style={styles.menuItem}>
+          <TouchableOpacity 
+            key={index} 
+            style={styles.menuItem}
+            onPress={item.onPress}
+          >
             <Text style={styles.menuIcon}>{item.icon}</Text>
             <Text style={styles.menuLabel}>{item.label}</Text>
             <Text style={styles.menuArrow}>▶</Text>
