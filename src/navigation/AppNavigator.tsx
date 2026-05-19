@@ -5,6 +5,14 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text, View, StyleSheet } from 'react-native';
 import { colors } from '../theme';
 
+// Import actual screens
+import HomeScreen from '../screens/home/HomeScreen';
+import ProfileScreen from '../screens/profile/ProfileScreen';
+import LoginScreen from '../screens/auth/LoginScreen';
+import OTPScreen from '../screens/auth/OTPScreen';
+import CompleteProfileScreen from '../screens/auth/CompleteProfileScreen';
+import CreateRequestScreen from '../screens/requests/CreateRequestScreen';
+
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
@@ -37,7 +45,7 @@ function TabNavigator() {
     >
       <Tab.Screen 
         name="Home" 
-        component={PlaceholderScreen}
+        component={HomeScreen}
         options={{ 
           tabBarIcon: ({ focused }) => <TabIcon icon="🏠" focused={focused} />,
           headerShown: false 
@@ -53,7 +61,7 @@ function TabNavigator() {
       />
       <Tab.Screen 
         name="PostRequest" 
-        component={PlaceholderScreen}
+        component={CreateRequestScreen}
         options={{ 
           tabBarIcon: ({ focused }) => <TabIcon icon="➕" focused={focused} />,
           title: 'Post Request'
@@ -69,7 +77,7 @@ function TabNavigator() {
       />
       <Tab.Screen 
         name="Profile" 
-        component={PlaceholderScreen}
+        component={ProfileScreen}
         options={{ 
           tabBarIcon: ({ focused }) => <TabIcon icon="👤" focused={focused} />,
           headerShown: false
@@ -82,7 +90,9 @@ function TabNavigator() {
 function AuthNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Login" component={PlaceholderScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="OTP" component={OTPScreen} />
+      <Stack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
     </Stack.Navigator>
   );
 }
