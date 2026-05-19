@@ -21,17 +21,29 @@ const urgencyLabels = {
   normal: 'NORMAL',
 };
 
+const urgencyDescriptions = {
+  critical: 'Needed within 6 hours',
+  urgent: 'Needed within 24 hours',
+  normal: 'Needed within 7 days',
+};
+
 export default function RequestCard({ request, onPress, onPledge }: RequestCardProps) {
   const borderColor = urgencyColors[request.urgency];
   const urgencyLabel = urgencyLabels[request.urgency];
 
   return (
-    <TouchableOpacity style={[styles.card, { borderLeftColor: borderColor }]} onPress={onPress}>
+    <TouchableOpacity 
+      style={[styles.card, { borderLeftColor: borderColor }]} 
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${request.blood_type_needed} blood needed in ${request.area}. ${urgencyDescriptions[request.urgency]}`}
+      accessibilityHint="Tap to view request details"
+    >
       <View style={styles.header}>
         <View style={[styles.badge, { backgroundColor: `${borderColor}20` }]}>
           <Text style={[styles.badgeText, { color: borderColor }]}>{urgencyLabel}</Text>
         </View>
-        <Text style={styles.time}>2h ago</Text>
+        <Text style={styles.time} accessibilityLabel="Posted time">2h ago</Text>
       </View>
       
       <Text style={styles.bloodType}>{request.blood_type_needed} Blood Needed</Text>
@@ -41,12 +53,17 @@ export default function RequestCard({ request, onPress, onPledge }: RequestCardP
       <View style={styles.footer}>
         <View style={styles.requester}>
           {request.hospital_name ? (
-            <Text style={styles.requesterText}>🏥 {request.hospital_name}</Text>
+            <Text style={styles.requesterText} accessibilityLabel="Hospital name">🏥 {request.hospital_name}</Text>
           ) : (
             <Text style={styles.requesterText}>👤 Individual</Text>
           )}
         </View>
-        <TouchableOpacity style={styles.pledgeButton} onPress={onPledge}>
+        <TouchableOpacity 
+          style={styles.pledgeButton} 
+          onPress={onPledge}
+          accessibilityRole="button"
+          accessibilityLabel="Pledge to help"
+        >
           <Text style={styles.pledgeText}>Pledge</Text>
         </TouchableOpacity>
       </View>
