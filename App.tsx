@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import { AuthProvider } from './src/contexts/AuthContext';
 import AppNavigator from './src/navigation/AppNavigator';
 
 // Initialize Reactotron in development mode
@@ -12,7 +13,9 @@ export default function App() {
   return (
     <>
       <StatusBar style="dark" />
-      <AppNavigator />
+      <AuthProvider>
+        <AppNavigator />
+      </AuthProvider>
     </>
   );
 }
