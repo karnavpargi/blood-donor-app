@@ -44,7 +44,10 @@ export interface Pledge {
   pledged_at: string;
   selected_at: string | null;
   completed_at: string | null;
+  requester_confirmed: boolean;
+  donor_confirmed: boolean;
   donor?: User;
+  request?: BloodRequest;
 }
 
 export interface Chat {
