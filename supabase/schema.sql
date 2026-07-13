@@ -9,6 +9,7 @@ CREATE TABLE users (
   role VARCHAR(20) DEFAULT 'donor',
   is_verified BOOLEAN DEFAULT FALSE,
   photo_url TEXT,
+  expo_push_token TEXT,
   last_donation_date DATE,
   next_eligible_date DATE,
   lives_saved_count INTEGER DEFAULT 0,
@@ -29,6 +30,7 @@ CREATE TABLE blood_requests (
   status VARCHAR(20) DEFAULT 'open',
   hospital_name VARCHAR(200),
   contact_preference VARCHAR(20) DEFAULT 'both',
+  completed_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -40,7 +42,9 @@ CREATE TABLE pledges (
   status VARCHAR(20) DEFAULT 'pledged',
   pledged_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   selected_at TIMESTAMP WITH TIME ZONE,
-  completed_at TIMESTAMP WITH TIME ZONE
+  completed_at TIMESTAMP WITH TIME ZONE,
+  requester_confirmed BOOLEAN DEFAULT FALSE,
+  donor_confirmed BOOLEAN DEFAULT FALSE
 );
 
 -- Chats table
@@ -73,6 +77,8 @@ CREATE POLICY "Users can update own profile" ON users FOR UPDATE USING (auth.uid
 -- Policy: Public read for blood requests
 CREATE POLICY "Blood requests are public" ON blood_requests FOR SELECT USING (true);
 CREATE POLICY "Authenticated users can create requests" ON blood_requests FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Users can update own requests" ON blood_requests FOR UPDATE USING (auth.uid() = user_id);
 
 -- Policy: Pledges
 CREATE POLICY "Users can manage own pledges" ON pledges FOR ALL USING (auth.uid() = donor_id);
+CREATE POLICY "Requesters can manage pledges for their requests" ON pledges FOR ALL USING (EXISTS (SELECT 1 FROM blood_requests WHERE blood_requests.id = pledges.request_id AND blood_requests.user_id = auth.uid()));
