@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { colors, typography, spacing } from '../../theme';
 import { validateName, validateCity, validateArea } from '../../utils/validation';
 import ConsentCheckbox from '../../components/ConsentCheckbox';
+import { UserService } from '../../services/UserService';
 
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -12,6 +13,7 @@ export default function CompleteProfileScreen({ navigation }: any) {
   const [area, setArea] = useState('');
   const [bloodType, setBloodType] = useState('');
   const [hasConsented, setHasConsented] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{name?: string; city?: string; area?: string}>({});
 
   const validateForm = (): boolean => {
@@ -31,14 +33,27 @@ export default function CompleteProfileScreen({ navigation }: any) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     if (!hasConsented) {
       Alert.alert('Consent Required', 'Please accept the Terms of Service and Privacy Policy to continue.');
       return;
     }
     
     if (validateForm() && name && city && area && bloodType) {
-      navigation.navigate('Main');
+      setLoading(true);
+      try {
+        await UserService.updateProfile({
+          name: name,
+          city,
+          area,
+          blood_type: bloodType,
+        });
+        navigation.navigate('Main');
+      } catch (error: any) {
+        Alert.alert('Error', error.message || 'Failed to update profile. Please try again.');
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -96,13 +111,17 @@ export default function CompleteProfileScreen({ navigation }: any) {
       <ConsentCheckbox onConsentChange={setHasConsented} />
 
       <TouchableOpacity 
-        style={[styles.button, (!name || !city || !area || !bloodType || !hasConsented) && styles.buttonDisabled]} 
+        style={[styles.button, (!name || !city || !area || !bloodType || !hasConsented || loading) && styles.buttonDisabled]} 
         onPress={handleComplete}
         accessibilityRole="button"
         accessibilityLabel="Complete profile and get started"
-        disabled={!name || !city || !area || !bloodType || !hasConsented}
+        disabled={!name || !city || !area || !bloodType || !hasConsented || loading}
       >
-        <Text style={styles.buttonText}>Get Started</Text>
+        {loading ? (
+          <ActivityIndicator color={colors.surface} />
+        ) : (
+          <Text style={styles.buttonText}>Get Started</Text>
+        )}
       </TouchableOpacity>
     </ScrollView>
   );
@@ -122,7 +141,7 @@ const styles = StyleSheet.create({
   bloodTypeSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   bloodTypeText: { ...typography.button, color: colors.text.primary },
   bloodTypeTextSelected: { color: colors.surface },
-  button: { backgroundColor: colors.cta, padding: spacing.md, borderRadius: 12, alignItems: 'center', marginTop: spacing.lg },
-  buttonDisabled: { backgroundColor: colors.border },
+  button: { backgroundColor: colors.cta, padding: spacing.md, borderRadius: 12, alignItems: 'center', marginTop: spacing.lg, minHeight: 50, justifyContent: 'center' },
+  buttonDisabled: { opacity: 0.7 },
   buttonText: { ...typography.button, color: colors.surface },
 });

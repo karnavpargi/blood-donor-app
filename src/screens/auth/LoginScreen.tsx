@@ -1,13 +1,26 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { colors, typography, spacing } from '../../theme';
+import { AuthService } from '../../services/AuthService';
 
 export default function LoginScreen({ navigation }: any) {
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSendOTP = () => {
-    if (phone.length >= 10) {
-      navigation.navigate('OTP', { phone });
+  const handleSendOTP = async () => {
+    if (!email.includes('@')) {
+      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await AuthService.signInWithEmail(email);
+      navigation.navigate('OTP', { email });
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to send OTP. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -35,16 +48,25 @@ export default function LoginScreen({ navigation }: any) {
 
         <TextInput
           style={styles.input}
-          placeholder="Enter phone number"
+          placeholder="Enter your email"
           placeholderTextColor={colors.text.muted}
-          keyboardType="phone-pad"
-          value={phone}
-          onChangeText={setPhone}
-          maxLength={15}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={email}
+          onChangeText={setEmail}
         />
         
-        <TouchableOpacity style={styles.button} onPress={handleSendOTP}>
-          <Text style={styles.buttonText}>Continue</Text>
+        <TouchableOpacity 
+          style={[styles.button, loading && styles.buttonDisabled]} 
+          onPress={handleSendOTP}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={colors.surface} />
+          ) : (
+            <Text style={styles.buttonText}>Continue</Text>
+          )}
         </TouchableOpacity>
         
         <Text style={styles.terms}>By continuing, you agree to our Terms of Service</Text>
@@ -64,7 +86,8 @@ const styles = StyleSheet.create({
   statNumber: { ...typography.h2, color: colors.primary },
   statLabel: { ...typography.caption, color: colors.text.muted },
   input: { ...typography.body, backgroundColor: colors.surface, padding: spacing.md, borderRadius: 12, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border },
-  button: { backgroundColor: colors.primary, padding: spacing.md, borderRadius: 30, alignItems: 'center', marginBottom: spacing.md },
+  button: { backgroundColor: colors.primary, padding: spacing.md, borderRadius: 30, alignItems: 'center', marginBottom: spacing.md, minHeight: 50, justifyContent: 'center' },
+  buttonDisabled: { opacity: 0.7 },
   buttonText: { ...typography.button, color: colors.surface },
   terms: { ...typography.caption, color: colors.text.muted, textAlign: 'center' },
 });
