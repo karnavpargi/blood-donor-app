@@ -1,92 +1,74 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
 import { colors, typography, spacing } from '../../theme';
 import { BloodRequest } from '../../types';
-import { CompositeScreenProps } from '@react-navigation/native';
-import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { TabParamList, MainStackParamList } from '../../navigation/types';
 import RequestCard from './RequestCard';
+import { RequestService } from '../../services/RequestService';
+import { useAuth } from '../../contexts/AuthContext';
 
-type HomeScreenProps = CompositeScreenProps<
-  BottomTabScreenProps<TabParamList, 'Home'>,
-  NativeStackScreenProps<MainStackParamList>
->;
-
-const mockRequests: BloodRequest[] = [
-  {
-    id: '1',
-    user_id: 'user1',
-    blood_type_needed: 'B+',
-    city: 'Mumbai',
-    area: 'Mulund',
-    urgency: 'critical',
-    time_window: 'Within 6 hours',
-    status: 'open',
-    hospital_name: 'Fortune Hospital',
-    contact_preference: 'call',
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    user_id: 'user2',
-    blood_type_needed: 'O-',
-    city: 'Mumbai',
-    area: 'Andheri East',
-    urgency: 'urgent',
-    time_window: 'Within 24 hours',
-    status: 'open',
-    hospital_name: null,
-    contact_preference: 'chat',
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: '3',
-    user_id: 'user3',
-    blood_type_needed: 'A+',
-    city: 'Mumbai',
-    area: 'Bandra',
-    urgency: 'normal',
-    time_window: 'Within 7 days',
-    status: 'open',
-    hospital_name: 'Lilavati Hospital',
-    contact_preference: 'both',
-    created_at: new Date().toISOString(),
-  },
-];
-
-export default function HomeScreen({ navigation }: HomeScreenProps) {
+export default function HomeScreen({ navigation }: { navigation: any }) {
+  const { user } = useAuth();
+  const [requests, setRequests] = useState<BloodRequest[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedFilter, setSelectedFilter] = useState('All');
   
   const filters = ['All', 'A+', 'B+', 'O+', 'AB+', 'Critical', 'Urgent'];
 
-  const filteredRequests = useMemo(() => {
-    if (selectedFilter === 'All') return mockRequests;
-    
-    if (['A+', 'B+', 'O+', 'AB-'].includes(selectedFilter)) {
-      return mockRequests.filter(r => r.blood_type_needed === selectedFilter);
+  const fetchRequests = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await RequestService.fetchRequests({ status: 'open' });
+      setRequests(data);
+    } catch (err) {
+      console.error('Failed to fetch requests:', err);
+      setError('Failed to load requests. Please try again.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    
-    if (selectedFilter === 'Critical') {
-      return mockRequests.filter(r => r.urgency === 'critical');
-    }
-    
-    if (selectedFilter === 'Urgent') {
-      return mockRequests.filter(r => r.urgency === 'urgent' || r.urgency === 'critical');
-    }
-    
-    return mockRequests;
-  }, [selectedFilter]);
+  }, []);
+
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    fetchRequests();
   };
+
+  const filteredRequests = useMemo(() => {
+    if (selectedFilter === 'All') return requests;
+    
+    if (['A+', 'B+', 'O+', 'AB+'].includes(selectedFilter)) {
+      return requests.filter(r => r.blood_type_needed === selectedFilter);
+    }
+    
+    if (selectedFilter === 'Critical') {
+      return requests.filter(r => r.urgency === 'critical');
+    }
+    
+    if (selectedFilter === 'Urgent') {
+      return requests.filter(r => r.urgency === 'urgent' || r.urgency === 'critical');
+    }
+    
+    return requests;
+  }, [selectedFilter, requests]);
 
   const handlePledge = (requestId: string) => {
     navigation.navigate('RequestDetail', { requestId });
   };
+
+  if (loading && !refreshing) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -117,30 +99,40 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         ))}
       </ScrollView>
 
-      <FlatList
-        data={filteredRequests}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <RequestCard 
-            request={item} 
-            onPress={() => navigation.navigate('RequestDetail', { requestId: item.id })} 
-            onPledge={() => handlePledge(item.id)} 
-          />
-        )}
-        contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>No requests found</Text>
-          </View>
-        }
-      />
+      {error ? (
+        <View style={[styles.container, styles.centered]}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={onRefresh}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredRequests}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <RequestCard 
+              request={item} 
+              onPress={() => navigation.navigate('RequestDetail', { requestId: item.id })} 
+              onPledge={() => handlePledge(item.id)} 
+            />
+          )}
+          contentContainerStyle={styles.list}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>No requests found</Text>
+            </View>
+          }
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  centered: { justifyContent: 'center', alignItems: 'center' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md, paddingTop: spacing.lg, backgroundColor: colors.surface },
   livesSaved: { ...typography.h3, color: colors.primary },
   availableButton: { backgroundColor: colors.cta, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20 },
@@ -154,4 +146,7 @@ const styles = StyleSheet.create({
   list: { padding: spacing.md },
   emptyState: { padding: spacing.xl, alignItems: 'center' },
   emptyText: { ...typography.body, color: colors.text.muted },
+  errorText: { ...typography.body, color: colors.error, textAlign: 'center', marginBottom: spacing.md },
+  retryButton: { backgroundColor: colors.primary, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 8 },
+  retryText: { ...typography.bodySmall, color: colors.surface, fontWeight: '600' },
 });
