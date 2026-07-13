@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { colors, typography, spacing } from '../../theme';
+import { AuthService } from '../../services/AuthService';
+import { RequestService } from '../../services/RequestService';
+import { Urgency } from '../../types';
 
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const URGENCY_OPTIONS = [
@@ -13,13 +16,50 @@ export default function CreateRequestScreen({ navigation }: any) {
   const [bloodType, setBloodType] = useState('');
   const [city, setCity] = useState('');
   const [area, setArea] = useState('');
-  const [urgency, setUrgency] = useState('');
+  const [urgency, setUrgency] = useState<Urgency | ''>('');
   const [hospital, setHospital] = useState('');
   const [contact, setContact] = useState('call');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = () => {
-    if (bloodType && city && area && urgency) {
-      navigation.goBack();
+  const handleSubmit = async () => {
+    if (!bloodType || !city || !area || !urgency) {
+      Alert.alert('Error', 'Please fill in all required fields.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { session } = await AuthService.getSession();
+      if (!session?.user) {
+        throw new Error('You must be logged in to create a request.');
+      }
+
+      const timeWindowMap: Record<Urgency, string> = {
+        critical: 'Within 6 hours',
+        urgent: 'Within 24 hours',
+        normal: 'Within 7 days',
+      };
+
+      const requestData = {
+        user_id: session.user.id,
+        blood_type_needed: bloodType,
+        city,
+        area,
+        urgency,
+        time_window: timeWindowMap[urgency],
+        status: 'open' as const,
+        hospital_name: hospital || null,
+        contact_preference: contact as 'call' | 'chat' | 'both',
+      };
+
+      await RequestService.createRequest(requestData);
+      Alert.alert('Success', 'Blood request posted successfully!', [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to create request. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -46,7 +86,7 @@ export default function CreateRequestScreen({ navigation }: any) {
       <Text style={styles.label}>Urgency Level *</Text>
       <View style={styles.urgencyGrid}>
         {URGENCY_OPTIONS.map((option) => (
-          <TouchableOpacity key={option.key} style={[styles.urgencyButton, urgency === option.key && { borderColor: option.color, backgroundColor: `${option.color}20` }]} onPress={() => setUrgency(option.key)}>
+          <TouchableOpacity key={option.key} style={[styles.urgencyButton, urgency === option.key && { borderColor: option.color, backgroundColor: `${option.color}20` }]} onPress={() => setUrgency(option.key as Urgency)}>
             <Text style={[styles.urgencyLabel, urgency === option.key && { color: option.color }]}>{option.label}</Text>
             <Text style={styles.urgencySub}>{option.sub}</Text>
           </TouchableOpacity>
@@ -70,8 +110,16 @@ export default function CreateRequestScreen({ navigation }: any) {
       </View>
 
       {/* Submit */}
-      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-        <Text style={styles.submitText}>Post Request</Text>
+      <TouchableOpacity 
+        style={[styles.submitButton, loading && { opacity: 0.7 }]} 
+        onPress={handleSubmit}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color={colors.surface} />
+        ) : (
+          <Text style={styles.submitText}>Post Request</Text>
+        )}
       </TouchableOpacity>
     </ScrollView>
   );
@@ -99,3 +147,4 @@ const styles = StyleSheet.create({
   submitButton: { backgroundColor: colors.primary, padding: spacing.md, borderRadius: 12, alignItems: 'center', marginTop: spacing.lg },
   submitText: { ...typography.button, color: colors.surface },
 });
+
