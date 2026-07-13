@@ -1,37 +1,34 @@
 import Reactotron from 'reactotron-react-native';
-import { AsyncStorage } from '@react-native-async-storage/async-storage';
 
 Reactotron.configure({
   host: 'localhost',
   port: 9090,
-  enabled: __DEV__,
 })
-  .setAsyncStorageHandler(AsyncStorage)
   .useReactNative()
   .connect();
 
 export default Reactotron;
 
-export const log = (message: string, data?: any) => {
+export const log = (message: string, data?: unknown) => {
   if (__DEV__) {
     Reactotron.log(message, data);
   }
 };
 
-export const logError = (error: Error | string, data?: any) => {
+export const logError = (error: Error | string, data?: unknown) => {
   if (__DEV__) {
     Reactotron.error(error, data);
   }
 };
 
-export const logNetwork = (request: any, response?: any) => {
+export const logNetwork = (request: unknown, response?: unknown) => {
   if (__DEV__) {
-    Reactotron.apiLog({ request, response });
+    Reactotron.log('API Request', { request, response });
   }
 };
 
-export const trackStateChange = (action: string, state: any) => {
+export const trackStateChange = (action: string, state: unknown) => {
   if (__DEV__) {
-    Reactotron.stateActionDidDispatch(action, state);
+    Reactotron.log('State Change', { action, state });
   }
 };
