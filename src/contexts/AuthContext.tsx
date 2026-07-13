@@ -1,6 +1,7 @@
 import React, { useState, useEffect, createContext, useContext, PropsWithChildren } from 'react'
+import React, { useState, useEffect, createContext, useContext, PropsWithChildren } from 'react'
 import { Session, User } from '@supabase/supabase-js'
-import { supabase } from '../supabase/client'
+import { AuthService } from '../services/AuthService'
 
 type AuthProps = {
   user: User | null
@@ -26,7 +27,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     // Check for active session on mount
     const initializeAuth = async () => {
       try {
-        const { data: { session: activeSession } } = await supabase.auth.getSession()
+        const { session: activeSession } = await AuthService.getSession()
         setSession(activeSession)
         setUser(activeSession?.user ?? null)
       } catch (error) {
@@ -40,7 +41,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     initializeAuth()
 
     // Listen for changes to authentication state
-    const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data } = AuthService.onAuthStateChange(async (event, session) => {
       setSession(session)
       setUser(session?.user ?? null)
       setInitialized(true)
@@ -53,7 +54,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
   const signOut = async () => {
     try {
-      await supabase.auth.signOut()
+      await AuthService.signOut()
       setUser(null)
       setSession(null)
     } catch (error) {
