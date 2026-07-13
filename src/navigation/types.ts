@@ -1,6 +1,6 @@
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
@@ -11,13 +11,8 @@ export type AuthStackParamList = {
   Login: undefined;
   OTP: { phone: string };
   CompleteProfile: undefined;
+  DeleteData: undefined;
 };
-
-export type AuthStackScreenProps<T extends keyof AuthStackParamList> = 
-  CompositeScreenProps<
-    NativeStackScreenProps<AuthStackParamList, T>,
-    BottomTabScreenProps<TabParamList>
-  >;
 
 export type TabParamList = {
   Home: undefined;
@@ -35,5 +30,5 @@ export type MainStackParamList = {
   SelectDonor: { requestId: string };
 };
 
-export type AppNavigationProp = NativeStackScreenProps<RootStackParamList>;
-export type TabNavigationProp = BottomTabScreenProps<TabParamList>;
+export type AuthScreenProps<T extends keyof AuthStackParamList> = NativeStackScreenProps<AuthStackParamList, T>;
+export type TabScreenProps<T extends keyof TabParamList> = BottomTabScreenProps<TabParamList, T>;

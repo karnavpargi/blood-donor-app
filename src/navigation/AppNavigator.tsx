@@ -7,11 +7,13 @@ import { colors } from '../theme';
 
 // Import actual screens
 import HomeScreen from '../screens/home/HomeScreen';
-import ProfileScreen from '../screens/profile/ProfileScreen';
+import MyPledgesScreen from '../screens/home/MyPledgesScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import OTPScreen from '../screens/auth/OTPScreen';
 import CompleteProfileScreen from '../screens/auth/CompleteProfileScreen';
 import CreateRequestScreen from '../screens/requests/CreateRequestScreen';
+import RequestDetailScreen from '../screens/requests/RequestDetailScreen';
+import ProfileScreen from '../screens/profile/ProfileScreen';
 import DeleteDataScreen from '../screens/settings/DeleteDataScreen';
 
 const Tab = createBottomTabNavigator();
@@ -54,7 +56,7 @@ function TabNavigator() {
       />
       <Tab.Screen 
         name="MyPledges" 
-        component={PlaceholderScreen}
+        component={MyPledgesScreen}
         options={{ 
           tabBarIcon: ({ focused }) => <TabIcon icon="📋" focused={focused} />,
           title: 'My Pledges'
@@ -128,6 +130,7 @@ export default function AppNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Auth" component={AuthNavigator} />
         <Stack.Screen name="Main" component={TabNavigator} />
+        <Stack.Screen name="RequestDetail" component={RequestDetailScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
